@@ -29,7 +29,7 @@ export default function App() {
         {tab('/dashboard', 'Platform Dashboard')}
       </nav>
       <Routes>
-        <Route path="/" element={<Navigate to="/ch-5-benchmark" replace />} />
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/ch-5-benchmark" element={<BenchmarkPage />} />
         <Route path="/cahuilla" element={<CahuillaPage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
