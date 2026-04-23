@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Ch 5 compact table standard — carries straight into Section 3 Cahuilla */
+@layer base {
+  :root {
+    --dgb-highlight: #FFF3B0;
+    --dgb-ink: #111111;
+    --dgb-rule: #D9D9D9;
+    --dgb-source: #666666;
+  }
+
+  body {
+    @apply bg-white text-dgb-ink font-sans;
+    font-size: 11px;
+    line-height: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+@layer components {
+  /* Compact scorecard table — 11px body, 4px cell padding, source at 9px */
+  .sc-table {
+    @apply w-full border-collapse;
+    font-size: 11px;
+    line-height: 15px;
+    margin-top: 8px;
+    margin-bottom: 4px;
+  }
+
+  .sc-table th,
+  .sc-table td {
+    padding: 4px 6px;
+    border: 1px solid var(--dgb-rule);
+    vertical-align: top;
+  }
+
+  .sc-table thead th {
+    @apply font-semibold text-left uppercase tracking-wide;
+    font-size: 10px;
+    background: #F7F7F5;
+  }
+
+  .sc-table tbody tr.subhead td {
+    @apply font-semibold;
+    background: #FAFAF8;
+  }
+
+  .sc-table .right { text-align: right; }
+  .sc-table .numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .sc-source {
+    color: var(--dgb-source);
+    font-size: 9px;
+    line-height: 12px;
+    margin-top: 6px;
+  }
+
+  /* Assumption-bearing numbers per the soft-yellow convention */
+  .hl {
+    background-color: var(--dgb-highlight);
+    padding: 0 2px;
+  }
+
+  .sc-h2 {
+    font-size: 18px;
+    line-height: 22px;
+    @apply font-semibold mb-2;
+  }
+
+  .sc-h3 {
+    font-size: 14px;
+    line-height: 18px;
+    @apply font-semibold mt-6 mb-2;
+  }
+
+  .sc-h4 {
+    font-size: 12px;
+    line-height: 16px;
+    @apply font-semibold mt-4 mb-1;
+  }
+
+  .sc-prose p {
+    margin-bottom: 8px;
+  }
+
+  .sc-page {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 32px 40px 80px;
+  }
+
+  .sc-card {
+    @apply border border-dgb-rule p-4 mb-6 bg-white;
+  }
+
+  .sc-kpi {
+    @apply border border-dgb-rule p-3 bg-white;
+  }
+
+  .sc-kpi .label {
+    @apply uppercase tracking-wide text-dgb-source;
+    font-size: 9px;
+  }
+
+  .sc-kpi .value {
+    font-size: 16px;
+    line-height: 20px;
+    @apply font-semibold mt-1;
+  }
+
+  .sc-kpi .delta {
+    font-size: 10px;
+    @apply text-dgb-source mt-1;
+  }
+
+  /* Environmental-impact KPI card grid (Fig 5.7 pattern) */
+  .env-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--dgb-rule);
+    border: 1px solid var(--dgb-rule);
+    margin-top: 8px;
+  }
+  .env-card {
+    background: white;
+    padding: 10px 8px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .env-icon {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    margin-bottom: 6px;
+  }
+  .env-metric {
+    font-size: 8px;
+    font-weight: 700;
+    color: var(--dgb-source);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 3px;
+  }
+  .env-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: #B03A2E;
+    letter-spacing: -0.3px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .env-anchor {
+    font-size: 9.5px;
+    font-style: italic;
+    color: var(--dgb-source);
+    line-height: 1.3;
+  }
+  .env-banner {
+    margin-top: 0;
+    background: var(--dgb-ink);
+    color: white;
+    padding: 8px 14px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .env-banner-accent {
+    color: #00D084;
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "name": "Cahuilla Gold Project",
+    "resource_owner_entity": "NatBridge Resources Ltd. (CSE: NATB)",
+    "jurisdiction": "Imperial County, California, USA",
+    "reporting_code": "NI-43-101",
+    "chapter_reference": "Ch 19",
+    "notes": "NatBridge-controlled Phase 1 + Phase 2 combined (618,746 indicated oz at 0.005 opt cutoff per Ch 18). TMDCI 1,280-acre tribal parcels and Teras-retained parcels NOT included. Total NI 43-101 deposit (all parcels, 0.008 opt cutoff per Craig et al. 2021) is 1,336,000 oz / 85.7Mt. Supplemental NI 43-101 from Capps Geoscience LLC pending BCSC review — final tokenizable oz at NatGold's 0.10 g/t cutoff TBD. Strip ratio is PLACEHOLDER (not extracted from 2021 report).",
+    "capex_scaling_note": "A full-mine build-out covering the entire 1,336,000 oz resource would cost ~$474M in feasibility / permitting / construction / infrastructure (plus $100M closure). For apples-to-apples comparison against the tokenized share, the build-out CapEx and closure here are pro-rated to NatBridge's 46.3% subset (618,746 oz ÷ 1,336,000 oz) — $220M build-out, $46M closure. Verification ($26M) is NOT pro-rated: that drilling has already been spent across the full deposit over 37 years and isn't reversed by tokenizing a portion."
+  },
+  "resource": {
+    "total_oz": 618746,
+    "classification_mix": {
+      "measured_pct": 0,
+      "indicated_pct": 1.0,
+      "inferred_pct": 0
+    },
+    "ore_grade_gpt": 0.518,
+    "strip_ratio": 4.24,
+    "mine_type": "open-pit"
+  },
+  "traditional_assumptions": {
+    "processing_recovery": 0.88,
+    "inferred_uplift": 0.8,
+    "r_to_r_conversion": 0.6,
+    "verification_cost_usd": 26000000,
+    "pre_production_capex_usd": 220000000,
+    "closure_remediation_usd": 46000000,
+    "asset_specific_aisc_per_oz": null,
+    "_scaling_basis": "NatBridge Phase 1+2 controls 618,746 oz of the 1,336,000 oz NI 43-101 deposit (46.3%). Forward-looking costs (build-out CapEx, closure) are pro-rated by that 46.3% share so the comparison stays apples-to-apples against the resource being tokenized. Verification ($26M) is NOT pro-rated — that drilling spend has already occurred across the full deposit and cannot be 'un-done' for the subset. Full-deposit figures for reference: verification $26M (kept), build-out $474M → $220M, closure $100M → $46M.",
+    "_verification_basis": "~$26M cumulative historical drilling and testwork spend across Newmont (1988), Homestake (1989), TMDCI (1992-93), Kennecott (1995-96), Teras-CGC (2011-17). NOT pro-rated to the NatBridge subset because the work is historical / already spent across the full deposit. 241,035 ft drilled in total. Author-supplied figure PENDING PRIMARY-SOURCE VERIFICATION (Teras SEDAR filings / NI 43-101 §10 drilling record).",
+    "_recovery_basis": "Midpoint of NI 43-101 §13.8 CIL testwork: oxide 93.4%, mixed 82.7% → ~88%. Heap-leach (20-61% range, §13.9) rejected as counterfactual — leaves 60% of gold behind, economically unviable at Cahuilla's low grade.",
+    "_capex_basis": "Build-out capex (feasibility, permitting, construction, infrastructure, social license) pro-rated to NatBridge subset: $474M full-deposit × 46.3% = $220M. Full-deposit $474M was elevated above the $300M 1M-oz-class AU/CA/US benchmark [3] to reflect: (a) CIL mill + pre-treatment (POX/BIOX) for mixed-ore metallurgy (§1.6 'greatest uncertainty'); (b) Cahuilla's 0.518 g/t grade requires ~2.5× more rock moved per refined oz than benchmark 1.31 g/t; (c) California permitting/closure premium. Pending named CA-analog FS research. Linear pro-rating is a simplifying proxy; real mine CapEx has sub-linear economies of scale so $220M is a floor.",
+    "_closure_basis": "Pro-rated from $100M full-deposit closure estimate × 46.3% = $46M for NatBridge subset. Full-deposit figure sat at upper portion of $50-150M industry range given CA tailings dam requirements and elevated closure bond expectations."
+  },
+  "digital_assumptions": {
+    "submission_pathway": "external",
+    "asset_acquisition_cost_usd": 327506,
+    "legal_due_diligence_usd": 150000,
+    "application_fee_usd": 100000,
+    "deferred_acquisition_usd": 13617550,
+    "royalty_rate_pct": 0.02,
+    "_legal_basis": "~$50K per parcel × 3 parcels for NI 43-101 re-authoring, title transfer, and due-diligence legal work (outside counsel). Author-supplied figure PENDING VERIFICATION.",
+    "_deferred_basis": "Phase 1 Definitive Agreement balance $2,427,550.40 (payable within 30 days of first NatGold Token sale, Ch 18 ref [2]) + Phase 2 estimated balance ~$11.19M (payable post-tokenization on same 10% upfront / 90% deferred structure, Ch 18 refs [3][4]). Paid from token proceeds at tokenization event — structurally AITC for this deal."
+  },
+  "environmental_overrides": {
+    "water_l_per_oz": 25000,
+    "diesel_l_per_oz": 98,
+    "explosives_kg_per_oz": null,
+    "cyanide_kg_per_oz": 13.6,
+    "co2_t_per_oz": 0.85
+  }
+}

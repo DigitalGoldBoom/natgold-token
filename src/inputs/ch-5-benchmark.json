@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "name": "Ch 5 Benchmark — 1M-oz Standardized Deposit",
+    "resource_owner_entity": "Benchmark Mining Company",
+    "jurisdiction": "Benchmark (AU / CA / US open-pit norm)",
+    "reporting_code": "NI-43-101",
+    "chapter_reference": "Ch 5",
+    "notes": "Standardized 1M-oz benchmark used throughout Ch 5 scorecards. Every input matches the values called out in ch-05-current.md (see tools/scorecard-engine/docs/extraction-review.md for derivations)."
+  },
+  "resource": {
+    "total_oz": 1000000,
+    "classification_mix": {
+      "measured_pct": 0.2,
+      "indicated_pct": 0.5,
+      "inferred_pct": 0.3
+    },
+    "ore_grade_gpt": 1.31,
+    "strip_ratio": 4.24,
+    "mine_type": "open-pit"
+  },
+  "traditional_assumptions": {
+    "processing_recovery": 0.9,
+    "inferred_uplift": 0.8,
+    "r_to_r_conversion": 0.6,
+    "verification_cost_usd": 51000000,
+    "pre_production_capex_usd": 249000000,
+    "closure_remediation_usd": 80000000,
+    "asset_specific_aisc_per_oz": null
+  },
+  "digital_assumptions": {
+    "submission_pathway": "external",
+    "asset_acquisition_cost_usd": 51000000,
+    "legal_due_diligence_usd": 0,
+    "application_fee_usd": 100000,
+    "deferred_acquisition_usd": 0,
+    "royalty_rate_pct": 0.06
+  },
+  "environmental_overrides": {
+    "water_l_per_oz": null,
+    "diesel_l_per_oz": null,
+    "explosives_kg_per_oz": null,
+    "cyanide_kg_per_oz": null,
+    "co2_t_per_oz": null
+  }
+}
