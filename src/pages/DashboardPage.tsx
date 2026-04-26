@@ -1,10 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmt, runEngine } from '../core/engine';
 import { TOKEN_RATIOS } from '../core/constants';
 import { TradingViewSingleQuote } from '../components/TradingViewWidget';
-import benchmarkCfg from '../inputs/ch-5-benchmark.json';
-import cahuillaCfg from '../inputs/cahuilla.json';
+import { PIPELINE_STAGES, StatusBadge } from '../components/StatusBadge';
+import {
+  getAllDepositsForDashboard,
+  SEED_CAHUILLA_ID,
+  type PipelineStatus,
+  type StoredDeposit,
+} from '../lib/deposits-store';
 import type { AssetConfig, ScorecardResults } from '../core/types';
 
 /**
@@ -16,13 +21,6 @@ import type { AssetConfig, ScorecardResults } from '../core/types';
  *  - Social & Government: government tax & royalty flows by jurisdiction, Social Giveback fund,
  *    NatGold Integrity Vault LLC self-insurance pool
  */
-
-type PipelineStatus =
-  | 'submitted'
-  | 'pre_approved'
-  | 'approved'
-  | 'in_queue'
-  | 'tokenized';
 
 type DashboardTab = 'token' | 'pipeline' | 'environmental' | 'social';
 
@@ -38,92 +36,25 @@ interface AssetEntry {
   results: ScorecardResults;
 }
 
-// ---- Asset registry (v0 inline) ----
+// ---- Asset registry (admin-entered + Cahuilla seed) ----
 
-const cahuilla: AssetEntry = {
-  cfg: cahuillaCfg as AssetConfig,
-  displayName: 'Cahuilla Gold Project',
-  country: 'USA',
-  state: 'California',
-  lat: 33.45,
-  lng: -116.15,
-  status: 'in_queue',
-  detailPath: '/cahuilla',
-  results: runEngine(cahuillaCfg as AssetConfig),
-};
-
-// Demo: treat Ch 5 benchmark as a hypothetical Idaho asset for the portfolio roll-up.
-const idahoDemoCfg: AssetConfig = {
-  ...(benchmarkCfg as AssetConfig),
-  meta: {
-    ...(benchmarkCfg as AssetConfig).meta,
-    name: 'Idaho Demo Deposit',
-    resource_owner_entity: 'NatGold Digital Ltd. (direct acquisition demo)',
-    jurisdiction: 'Idaho, USA',
-  },
-  digital_assumptions: {
-    ...(benchmarkCfg as AssetConfig).digital_assumptions,
-    submission_pathway: 'direct_acquisition',
-  },
-};
-const idaho: AssetEntry = {
-  cfg: idahoDemoCfg,
-  displayName: 'Idaho Demo Deposit',
-  country: 'USA',
-  state: 'Idaho',
-  lat: 45.73,
-  lng: -115.75,
-  status: 'pre_approved',
-  detailPath: '/ch-5-benchmark',
-  results: runEngine(idahoDemoCfg),
-};
-
-const ASSETS: AssetEntry[] = [cahuilla, idaho];
-
-// Pipeline stage config — ordered
-const PIPELINE_STAGES: {
-  key: PipelineStatus;
-  label: string;
-  description: string;
-  color: string;
-  bg: string;
-}[] = [
-  {
-    key: 'submitted',
-    label: 'Submitted',
-    description: 'Resource owner has filed the initial NatGold Digital application.',
-    color: '#7A5C00',
-    bg: '#FFF8D4',
-  },
-  {
-    key: 'pre_approved',
-    label: 'Pre-Approved',
-    description: 'TACC pre-screen complete; deposit meets NI 43-101/JORC/S-K 1300 thresholds.',
-    color: '#7A4500',
-    bg: '#FFE9C4',
-  },
-  {
-    key: 'approved',
-    label: 'Approved',
-    description: 'Full due diligence complete; deposit cleared for tokenization queue.',
-    color: '#1E6B2E',
-    bg: '#E8F4EA',
-  },
-  {
-    key: 'in_queue',
-    label: 'Tokenization Queue',
-    description: 'Awaiting mint event; legal structuring and market-entry prep underway.',
-    color: '#1E4A8B',
-    bg: '#E0ECFF',
-  },
-  {
-    key: 'tokenized',
-    label: 'Tokenized',
-    description: 'NatGold Tokens minted on-chain, custodied, and tradeable.',
-    color: '#00D084',
-    bg: '#111111',
-  },
-];
+function storedToAssetEntry(d: StoredDeposit): AssetEntry {
+  // Best-effort split of "City, State, Country" → state / country.
+  const parts = d.meta.jurisdiction.split(',').map((s) => s.trim()).filter(Boolean);
+  const country = parts.length > 0 ? parts[parts.length - 1] : d.meta.jurisdiction;
+  const state = parts.length > 1 ? parts[parts.length - 2] : parts[0] ?? '';
+  return {
+    cfg: d as AssetConfig,
+    displayName: d.meta.name,
+    country,
+    state,
+    lat: d.latitude,
+    lng: d.longitude,
+    status: d.pipeline_status,
+    detailPath: d.id === SEED_CAHUILLA_ID ? '/cahuilla' : `/admin/deposit/${d.id}`,
+    results: runEngine(d as AssetConfig),
+  };
+}
 
 // Formatting helpers
 const fmtT = (t: number) => {
@@ -138,33 +69,9 @@ const fmtL = (l: number) => {
 };
 const fmtMassT = (kg: number) => `${fmt.num(Math.round(kg / 1000))} t`;
 
-// ---- Shared small components ----
-
-function StatusBadge({ status }: { status: PipelineStatus }) {
-  const stage = PIPELINE_STAGES.find((s) => s.key === status)!;
-  const isTokenized = status === 'tokenized';
-  return (
-    <span
-      style={{
-        display: 'inline-block',
-        padding: '2px 8px',
-        background: stage.bg,
-        color: isTokenized ? stage.color : stage.color,
-        fontSize: 9,
-        fontWeight: 700,
-        letterSpacing: '0.06em',
-        textTransform: 'uppercase',
-        borderRadius: 2,
-      }}
-    >
-      {stage.label}
-    </span>
-  );
-}
-
 // ---- Tab: Token ----
 
-function TokenTab() {
+function TokenTab({ ASSETS }: { ASSETS: AssetEntry[] }) {
   const classTotals = ASSETS.reduce(
     (acc, a) => {
       const m = a.cfg.resource.total_oz * a.cfg.resource.classification_mix.measured_pct;
@@ -183,7 +90,7 @@ function TokenTab() {
   );
   const totalOz = classTotals.measuredOz + classTotals.indicatedOz + classTotals.inferredOz;
   const totalTokens = classTotals.measuredTokens + classTotals.indicatedTokens + classTotals.inferredTokens;
-  const bivUsd = ASSETS[0].results.bivUsd;
+  const bivUsd = ASSETS[0]?.results.bivUsd ?? 0;
 
   return (
     <>
@@ -365,7 +272,7 @@ function TokenTab() {
 
 // ---- Tab: Pipeline ----
 
-function PipelineTab() {
+function PipelineTab({ ASSETS }: { ASSETS: AssetEntry[] }) {
   return (
     <section className="sc-card">
       <h2 className="sc-h2">Tokenization Queue &amp; Project Pipeline</h2>
@@ -551,10 +458,9 @@ function PipelineTab() {
       })}
 
       <p className="sc-source" style={{ marginTop: 16 }}>
-        v0 pipeline is populated with two active assets: Cahuilla (Tokenization Queue, real —
-        Nov 14 2025 submission per Ch 18) and the Idaho Demo (Pre-Approved, proxy using the Ch 5
-        benchmark until a real second asset lands). As new assets submit, they populate the
-        Submitted stage and progress through the five stages as they clear TACC due diligence.
+        Pipeline data is populated from the admin-entered deposit registry plus the Cahuilla seed.
+        New deposits added through the admin UI appear here automatically, placed by the
+        pipeline_status field on each entry.
       </p>
     </section>
   );
@@ -562,7 +468,7 @@ function PipelineTab() {
 
 // ---- Tab: Environmental ----
 
-function EnvironmentalTab() {
+function EnvironmentalTab({ ASSETS }: { ASSETS: AssetEntry[] }) {
   const env = ASSETS.reduce(
     (acc, a) => ({
       oreT: acc.oreT + a.results.totalOreProcessedT,
@@ -658,7 +564,7 @@ function EnvironmentalTab() {
 
 // ---- Tab: Social & Government ----
 
-function SocialTab() {
+function SocialTab({ ASSETS }: { ASSETS: AssetEntry[] }) {
   // Per-government royalty/tax flow
   const byGovernment = ASSETS.map((a) => ({
     asset: a.displayName,
@@ -727,9 +633,10 @@ function SocialTab() {
           </tbody>
         </table>
         <p className="sc-source">
-          Government rates vary by deal structure (2–10% global range per Scorecard 2 [18]). v0
-          rates: California 2% (private patented claims placeholder); Idaho 6% (demo benchmark
-          rate). Real rates confirm once deal structures finalize per asset.
+          Government rates vary by deal structure (2–10% global range per Scorecard 2 [18]).
+          Per-asset rates are entered through the Admin form; the seeded Cahuilla rate is 2%
+          (private patented claims placeholder). Real rates confirm once deal structures finalize
+          per asset.
         </p>
       </section>
 
@@ -812,9 +719,26 @@ function SocialTab() {
 export default function DashboardPage() {
   const [tab, setTab] = useState<DashboardTab>('token');
 
+  // Re-read localStorage on mount (and when storage events fire from other tabs).
+  const [storeTick, setStoreTick] = useState(0);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'dgb-scorecard-deposits-v1') setStoreTick((t) => t + 1);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const ASSETS = useMemo<AssetEntry[]>(
+    () => getAllDepositsForDashboard().map(storedToAssetEntry),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [storeTick],
+  );
+
   const totalResourceOz = ASSETS.reduce((s, a) => s + a.cfg.resource.total_oz, 0);
   const totalTokens = ASSETS.reduce((s, a) => s + a.results.tokensMinted, 0);
   const totalGrossDigitalUsd = ASSETS.reduce((s, a) => s + a.results.grossValueDigital, 0);
+  const bivUsd = ASSETS[0]?.results.bivUsd ?? 0;
 
   const tabButton = (key: DashboardTab, label: string) => {
     const active = tab === key;
@@ -848,8 +772,12 @@ export default function DashboardPage() {
           NatGold Token — Portfolio Analysis
         </h1>
         <div className="text-dgb-source mt-1" style={{ fontSize: 11 }}>
-          Aggregate view across {ASSETS.length} active scorecard assets. Idaho demo uses the
-          Ch 5 benchmark as a proxy until a second real asset's config ships.
+          Aggregate view across {ASSETS.length} active scorecard{' '}
+          {ASSETS.length === 1 ? 'asset' : 'assets'}. Add deposits via the{' '}
+          <Link to="/admin" style={{ color: 'var(--dgb-cyan)', textDecoration: 'underline' }}>
+            Admin
+          </Link>{' '}
+          tab — they appear here automatically.
         </div>
       </header>
 
@@ -963,11 +891,13 @@ export default function DashboardPage() {
             <div className="label">NatGold Tokens at mint</div>
             <div className="value">{fmt.num(Math.round(totalTokens))}</div>
             <div className="delta">
-              {fmt.pct(totalTokens / totalResourceOz, 0)} blended yield
+              {totalResourceOz > 0
+                ? `${fmt.pct(totalTokens / totalResourceOz, 0)} blended yield`
+                : '—'}
             </div>
           </div>
           <div className="sc-kpi">
-            <div className="label">Gross value at BIV ($3,518)</div>
+            <div className="label">Gross value at BIV ({fmt.usd(bivUsd)})</div>
             <div className="value">{fmt.usdShort(totalGrossDigitalUsd)}</div>
             <div className="delta">Platform-anchored, fungible</div>
           </div>
@@ -982,10 +912,10 @@ export default function DashboardPage() {
         {tabButton('social', 'Social & Government')}
       </div>
 
-      {tab === 'token' && <TokenTab />}
-      {tab === 'pipeline' && <PipelineTab />}
-      {tab === 'environmental' && <EnvironmentalTab />}
-      {tab === 'social' && <SocialTab />}
+      {tab === 'token' && <TokenTab ASSETS={ASSETS} />}
+      {tab === 'pipeline' && <PipelineTab ASSETS={ASSETS} />}
+      {tab === 'environmental' && <EnvironmentalTab ASSETS={ASSETS} />}
+      {tab === 'social' && <SocialTab ASSETS={ASSETS} />}
     </div>
   );
 }

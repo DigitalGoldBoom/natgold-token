@@ -51,6 +51,16 @@ export interface AssetConfig {
     pre_production_capex_usd: number;
     closure_remediation_usd: number;
     asset_specific_aisc_per_oz: number | null;
+    /**
+     * Optional pro-rating factor for forward-looking traditional CapEx and closure
+     * (e.g. 0.463 for the NatBridge 46.3% subset of the Cahuilla deposit).
+     * When non-null, the engine multiplies BOTH `pre_production_capex_usd` AND
+     * `closure_remediation_usd` by this factor before flowing them into downstream
+     * traditional calcs. `verification_cost_usd` is NEVER scaled (verification is a
+     * shared historical cost across the whole deposit; see extraction-review Decision 3).
+     * Null = no scaling (factor = 1.0). Default null on every config except partial-resource subsets.
+     */
+    capex_scaling_factor: number | null;
   };
 
   digital_assumptions: {
@@ -188,4 +198,42 @@ export interface ScorecardResults {
   totalDieselBurnedL: number;
   totalExplosivesKg: number;
   totalCyanideKg: number;
+
+  // ---- Eligibility & flag overlays (Phase 3 gap-fix) ----
+  /**
+   * Eligibility for tokenization. A 100%-Inferred deposit is not accepted under
+   * the Ch 11 calibration / extraction-review Decision 5; the engine still
+   * computes the traditional counterfactual but the digital scorecards are
+   * suppressed at the page level.
+   */
+  eligibility: {
+    isEligible: boolean;
+    reason?: string;
+  };
+
+  /**
+   * Low-grade flag — fires when the deposit's ore grade sits below the
+   * 0.10 g/t cutoff threshold (extraction-review Part 1, locked-reference-data).
+   * Renders a Scorecard 2 header badge; does NOT block computation.
+   */
+  lowGradeFlag: {
+    isLowGrade: boolean;
+    threshold: number; // 0.10 g/t cutoff
+    actual: number;    // the deposit's grade
+  };
+
+  /**
+   * Per-metric flag for environmental rows that are using industry-average
+   * benchmarks (because the asset config has `null` overrides). Each true value
+   * means "this metric has not been verified against the deposit's NI 43-101
+   * / S-K 1300 / JORC primary source." Surfaces as `<UnverifiedEnvBadge>` plus
+   * per-row "(industry default)" tags on Scorecard 3.
+   */
+  unverifiedMetrics: {
+    water: boolean;
+    diesel: boolean;
+    cyanide: boolean;
+    explosives: boolean;
+    co2: boolean;
+  };
 }

@@ -1,4 +1,5 @@
 import { fmt } from '../core/engine';
+import { UnverifiedEnvBadge } from './UnverifiedEnvBadge';
 import type { AssetConfig, ScorecardResults } from '../core/types';
 
 interface Props {
@@ -13,6 +14,12 @@ interface EnvMetric {
   perOzAnchor: string;
   perDepositValue: string;
   perDepositAnchor: string;
+  /**
+   * True when this metric is using an industry-average benchmark (i.e. the asset
+   * config's environmental_overrides entry was null). Surfaces as a small
+   * "(industry default)" tag on the metric card.
+   */
+  unverified: boolean;
 }
 
 /**
@@ -50,15 +57,18 @@ export function Scorecard3({ cfg, r }: Props) {
   const reservesScale = r.reservesOz; // for rock/ore-driven metrics
   const refinedScale = r.ouncesSoldTraditional; // for output-driven metrics
 
+  const u = r.unverifiedMetrics;
+
   const metrics: EnvMetric[] = [
     {
-      // Basis A — rock/ore-driven
+      // Basis A — rock/ore-driven (always derived from grade + strip; not "unverified")
       icon: '/icons/environmental/ore-processed.png',
       metric: 'Ore Processed',
       perOzValue: `${r.oreTPerOz.toFixed(1)} t`,
       perOzAnchor: '~10 mid-size cars by mass',
       perDepositValue: fmtTonnes(r.totalOreProcessedT),
       perDepositAnchor: `~${fmt.num(Math.round((reservesScale * 10) / 1_000_000))} million mid-size cars by mass`,
+      unverified: false,
     },
     {
       // Basis A
@@ -68,6 +78,7 @@ export function Scorecard3({ cfg, r }: Props) {
       perOzAnchor: '~3 fully-loaded haul trucks',
       perDepositValue: fmtTonnes(r.totalWasteRockT),
       perDepositAnchor: `~${fmt.num(Math.round((reservesScale * 3) / 1_000_000))} million fully-loaded haul trucks`,
+      unverified: false,
     },
     {
       // Basis A
@@ -83,6 +94,7 @@ export function Scorecard3({ cfg, r }: Props) {
         const pctOfBrumadinho = (volumeM3 / 12_000_000) * 100;
         return `~${(volumeM3 / 1_000_000).toFixed(1)}M m³ slurry · ~${Math.round(pctOfBrumadinho)}% the Brumadinho 2019 release volume`;
       })(),
+      unverified: false,
     },
     {
       // Basis B — refined-output-driven
@@ -93,6 +105,7 @@ export function Scorecard3({ cfg, r }: Props) {
       perOzAnchor: 'A small backyard swimming pool',
       perDepositValue: fmtLiters(r.totalWaterConsumedL),
       perDepositAnchor: `~${fmt.num(Math.round(r.totalWaterConsumedL / 2_500_000))} Olympic swimming pools`,
+      unverified: u.water,
     },
     {
       // Basis B — direct scale-up of Fig 5.7's per-oz anchor (pre-verified in Ch 5).
@@ -102,6 +115,7 @@ export function Scorecard3({ cfg, r }: Props) {
       perOzAnchor: '~2 full tanks of a midsize car',
       perDepositValue: fmtLiters(r.totalDieselBurnedL),
       perDepositAnchor: `~${fmt.num(Math.round((refinedScale * 2) / 1_000_000))} million full car tanks`,
+      unverified: u.diesel,
     },
     {
       // Basis A
@@ -113,6 +127,7 @@ export function Scorecard3({ cfg, r }: Props) {
       perOzAnchor: 'A backpack of industrial ANFO',
       perDepositValue: fmtMassKg(r.totalExplosivesKg) + ' ANFO',
       perDepositAnchor: `~${((r.totalExplosivesKg / 1_000_000) * 0.74).toFixed(1)} kt TNT · ~${(((r.totalExplosivesKg / 1_000_000) * 0.74) / 15).toFixed(2)}× the Hiroshima bomb`,
+      unverified: u.explosives,
     },
     {
       // Basis A
@@ -122,6 +137,7 @@ export function Scorecard3({ cfg, r }: Props) {
       perOzAnchor: '~36,000 lethal adult doses',
       perDepositValue: fmtMassKg(r.totalCyanideKg) + ' NaCN',
       perDepositAnchor: `~${(reservesScale * 36000 / 1_000_000_000).toFixed(1)} billion lethal adult doses`,
+      unverified: u.cyanide,
     },
     {
       // Basis B
@@ -133,12 +149,31 @@ export function Scorecard3({ cfg, r }: Props) {
       perOzAnchor: 'One return transatlantic flight',
       perDepositValue: fmtTonnes(r.totalCo2EmittedT),
       perDepositAnchor: `~${fmt.num(Math.round(r.totalCo2EmittedT / 4.6))} passenger cars driven for a year`,
+      unverified: u.co2,
     },
   ];
+
+  // Small inline tag: "(industry default)" — appears below the metric label
+  // on cards whose value came from an industry-average benchmark.
+  const renderUnverifiedTag = () => (
+    <div
+      style={{
+        marginTop: 2,
+        fontSize: 9,
+        letterSpacing: '0.04em',
+        textTransform: 'uppercase',
+        color: 'var(--dgb-highlight)',
+        fontFamily: "'JetBrains Mono', monospace",
+      }}
+    >
+      (industry default)
+    </div>
+  );
 
   return (
     <section className="sc-card">
       <h2 className="sc-h2">Scorecard 3 — Environmental Impact</h2>
+      <UnverifiedEnvBadge metrics={r.unverifiedMetrics} />
       <p className="sc-prose">
         Consider what it takes to extract a single ounce of gold from this deposit — one ounce, a
         coin that fits in the palm of a hand. At an average grade of{' '}
@@ -155,6 +190,7 @@ export function Scorecard3({ cfg, r }: Props) {
           <div className="env-card" key={`oz-${m.metric}`}>
             <img className="env-icon" src={m.icon} alt="" />
             <div className="env-metric">{m.metric}</div>
+            {m.unverified && renderUnverifiedTag()}
             <div className="env-value">{m.perOzValue}</div>
             <div className="env-anchor">{m.perOzAnchor}</div>
           </div>
@@ -182,6 +218,7 @@ export function Scorecard3({ cfg, r }: Props) {
           <div className="env-card" key={`dep-${m.metric}`}>
             <img className="env-icon" src={m.icon} alt="" />
             <div className="env-metric">{m.metric}</div>
+            {m.unverified && renderUnverifiedTag()}
             <div className="env-value">{m.perDepositValue}</div>
             <div className="env-anchor">{m.perDepositAnchor}</div>
           </div>

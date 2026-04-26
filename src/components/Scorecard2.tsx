@@ -1,4 +1,5 @@
 import { fmt } from '../core/engine';
+import { LowGradeBadge } from './LowGradeBadge';
 import type { AssetConfig, ScorecardResults } from '../core/types';
 
 interface Props {
@@ -23,7 +24,12 @@ export function Scorecard2({ cfg, r }: Props) {
 
   return (
     <section className="sc-card">
-      <h2 className="sc-h2">Scorecard 2 — Financial Performance</h2>
+      <h2 className="sc-h2">
+        Scorecard 2 — Financial Performance
+        {r.lowGradeFlag.isLowGrade && (
+          <LowGradeBadge actual={r.lowGradeFlag.actual} threshold={r.lowGradeFlag.threshold} />
+        )}
+      </h2>
       <p className="sc-prose">
         On the same {fmt.num(cfg.resource.total_oz)} oz verified deposit — assuming the traditional
         project reaches production — traditional gold mining produces{' '}

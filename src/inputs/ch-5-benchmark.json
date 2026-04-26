@@ -25,6 +25,7 @@
     "verification_cost_usd": 51000000,
     "pre_production_capex_usd": 249000000,
     "closure_remediation_usd": 80000000,
+    "capex_scaling_factor": null,
     "asset_specific_aisc_per_oz": null
   },
   "digital_assumptions": {

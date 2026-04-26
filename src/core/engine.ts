@@ -31,13 +31,22 @@ export function runEngine(cfg: AssetConfig): ScorecardResults {
   const indicatedOz = cfg.resource.total_oz * cfg.resource.classification_mix.indicated_pct;
   const inferredOz = cfg.resource.total_oz * cfg.resource.classification_mix.inferred_pct;
 
+  // ---- CapEx pro-rating (Decision 3 note in extraction-review) ----
+  // For partial-resource subsets (e.g. NatBridge controls 46.3% of Cahuilla), the
+  // forward-looking build-out CapEx and closure liability are scaled by that fraction.
+  // Verification cost is NEVER scaled — it's historical / shared across the whole deposit.
+  const capexScalingFactor = cfg.traditional_assumptions.capex_scaling_factor ?? 1.0;
+  const scaledPreProductionCapex =
+    cfg.traditional_assumptions.pre_production_capex_usd * capexScalingFactor;
+  const scaledClosureRemediation =
+    cfg.traditional_assumptions.closure_remediation_usd * capexScalingFactor;
+
   // ---- Scorecard 1: Process, Timeline & Risk ----
-  // Traditional PRCAR = verification (drilling/testwork) + build-out capex (feasibility, permitting,
-  // construction, infrastructure, social license). Verification is separated because real assets like
-  // Cahuilla have asset-specific historical verification spend; the benchmark uses Schodde's industry avg.
+  // Traditional PRCAR = verification (drilling/testwork) + (scaled) build-out capex.
+  // Verification is separated because real assets like Cahuilla have asset-specific
+  // historical verification spend; the benchmark uses Schodde's industry avg.
   const prcarTraditional =
-    cfg.traditional_assumptions.verification_cost_usd +
-    cfg.traditional_assumptions.pre_production_capex_usd;
+    cfg.traditional_assumptions.verification_cost_usd + scaledPreProductionCapex;
   const prcarDigital =
     cfg.digital_assumptions.asset_acquisition_cost_usd +
     cfg.digital_assumptions.legal_due_diligence_usd +
@@ -86,7 +95,9 @@ export function runEngine(cfg: AssetConfig): ScorecardResults {
   const opexDigitalCash = cfg.digital_assumptions.application_fee_usd;
 
   // ---- Scorecard 2: net value (ROTH) ----
-  const closureValue = cfg.traditional_assumptions.closure_remediation_usd;
+  // Closure liability uses the (potentially) pro-rated value so a partial-resource
+  // subset doesn't carry the full deposit's closure bond.
+  const closureValue = scaledClosureRemediation;
   const rothTraditional = grossValueTraditional - opexTraditional - closureValue;
   // Digital ROTH = resource owner's token share dollar value
   //   - application fee (cash, pre-revenue)
@@ -180,6 +191,38 @@ export function runEngine(cfg: AssetConfig): ScorecardResults {
   const totalDieselBurnedL = dieselLPerOz * basisB_refinedOz;
   const totalCo2EmittedT = co2TPerOz * basisB_refinedOz;
 
+  // ---- Eligibility (Ch 11 / extraction-review Decision 5) ----
+  // 100%-Inferred deposits are not accepted for tokenization. Tolerance ±0.001
+  // for floating-point classification mixes that nominally sum to 1.0.
+  const ELIGIBILITY_TOLERANCE = 0.001;
+  const inferredPct = cfg.resource.classification_mix.inferred_pct;
+  const isEligible = inferredPct < (1.0 - ELIGIBILITY_TOLERANCE);
+  const eligibility = {
+    isEligible,
+    reason: isEligible
+      ? undefined
+      : '100% Inferred resource — not accepted for tokenization (Ch 11 eligibility rule)',
+  };
+
+  // ---- Low-grade flag (extraction-review Part 1) ----
+  const LOW_GRADE_THRESHOLD = 0.10; // g/t
+  const lowGradeFlag = {
+    isLowGrade: cfg.resource.ore_grade_gpt < LOW_GRADE_THRESHOLD,
+    threshold: LOW_GRADE_THRESHOLD,
+    actual: cfg.resource.ore_grade_gpt,
+  };
+
+  // ---- Unverified env flags (extraction-review Decision 8) ----
+  // A `null` override means "engine substituted the industry-average benchmark"
+  // — those rows are flagged for primary-source verification before public release.
+  const unverifiedMetrics = {
+    water: cfg.environmental_overrides.water_l_per_oz === null,
+    diesel: cfg.environmental_overrides.diesel_l_per_oz === null,
+    cyanide: cfg.environmental_overrides.cyanide_kg_per_oz === null,
+    explosives: cfg.environmental_overrides.explosives_kg_per_oz === null,
+    co2: cfg.environmental_overrides.co2_t_per_oz === null,
+  };
+
   return {
     bivUsd: BIV_USD_PER_TOKEN,
     aiscUsd: aiscUsed,
@@ -263,6 +306,10 @@ export function runEngine(cfg: AssetConfig): ScorecardResults {
     totalDieselBurnedL,
     totalExplosivesKg,
     totalCyanideKg,
+
+    eligibility,
+    lowGradeFlag,
+    unverifiedMetrics,
   };
 }
 
